@@ -29,18 +29,10 @@ Module.register("MMM-FroniusSolar", {
         this.solarSOC = null; // Added for SOC
         console.log("[MMM-FroniusSolar] Sending configuration to node_helper...");
         this.sendSocketNotification("SET_CONFIG", this.config); // Send configuration to node_helper
-        this.scheduleUpdate(); // Schedule periodic updates
     },
 
     getStyles: function () {
         return ["MMM-FroniusSolar.css", "https://code.iconify.design/2/2.2.1/iconify.min.js"];
-    },
-
-    scheduleUpdate: function () {
-        const self = this;
-        setInterval(function () {
-            self.sendSocketNotification("GET_FRONIUS_DATA");
-        }, this.config.updateInterval);
     },
 
     socketNotificationReceived: function (notification, payload) {
@@ -49,9 +41,10 @@ Module.register("MMM-FroniusSolar", {
                 P_Akku: Math.round(payload.P_Akku),
                 P_Grid: Math.round(payload.P_Grid),
                 P_Load: Math.round(payload.P_Load),
-                P_PV: Math.round(payload.P_PV)
+                P_PV: Math.round(payload.P_PV),
+                P_House: Math.round(payload.P_House)
             };
-            this.solarSOC = payload.Inverters && payload.Inverters["1"] && payload.Inverters["1"].SOC ? payload.Inverters["1"].SOC : 0; // Safely get SOC
+            this.solarSOC = payload.SOC;
             this.updateDom();
         }
     },
@@ -70,7 +63,7 @@ Module.register("MMM-FroniusSolar", {
         const maxPowerPV = this.config.MaxPowerPV;
 
         // Create SVG with outer, middle, and inner circles combined
-        const outerPower = this.solarData.P_Grid + this.solarData.P_Akku + this.solarData.P_PV;
+        const outerPower = this.solarData.P_House;
         const middlePower = this.solarData.P_PV;
         const socValue = this.solarSOC; // SOC Value
 
